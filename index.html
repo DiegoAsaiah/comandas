@@ -48,8 +48,19 @@ img.prev{max-width:100%;max-height:240px;border-radius:10px;display:block;margin
 </style>
 </head>
 <body>
+<div id="login" style="position:fixed;inset:0;background:#000c;z-index:99;display:flex;align-items:center;justify-content:center">
+ <form id="lf" style="background:#fff;color:#111;padding:20px;border-radius:12px;width:min(320px,90vw)">
+  <h3 style="margin-top:0">Entrar no sistema</h3>
+  <input id="le" type="email" placeholder="E-mail do restaurante" autocomplete="username" style="width:100%;margin-bottom:8px">
+  <input id="lp" type="password" placeholder="Senha" autocomplete="current-password" style="width:100%;margin-bottom:8px">
+  <button style="width:100%">Entrar</button><div id="lm" class="small" style="margin-top:8px"></div>
+ </form>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <header><div class="w">
-<h1>Comandas por apartamento</h1>
+<h1>Comandas por apartamento <button id="sair" class="sec" style="float:right;font-size:12px;padding:4px 8px">Sair</button></h1>
 <nav><button id="t-foto" class="on">Nova foto</button><button id="t-aps">Contas</button><button id="t-menu">Cardápio</button><button id="t-cfg">Leitores</button></nav>
 </div></header>
 <main class="w">
@@ -104,7 +115,15 @@ const apKey=s=>{const m=String(s||'').toUpperCase().replace(/[\s\-]/g,'').match(
 const K='comandas_v1';
 let S={menu:[],peds:[],provs:null};
 try{Object.assign(S,JSON.parse(localStorage.getItem(K))||{})}catch{}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){$('status').innerHTML='<div class="msg err">Memória cheia. Feche contas pagas.</div>'}};
+// ---------- nuvem (Firebase, plano grátis): o mesmo sistema em todo aparelho ----------
+firebase.initializeApp({apiKey:"AIzaSyDAAlTx-vA8Zsk4BQd5zTXKSk2aLQcqM88",authDomain:"comandas-restaurante-a807e.firebaseapp.com",projectId:"comandas-restaurante-a807e",storageBucket:"comandas-restaurante-a807e.firebasestorage.app",messagingSenderId:"735531087624",appId:"1:735531087624:web:c8d897b1bfaedc44c7debd"});
+const auth=firebase.auth(),fdb=firebase.firestore();
+fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+const REF=fdb.doc('dados/principal');
+let pronto=false,tm=null;
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}
+ if(!pronto)return;clearTimeout(tm);
+ tm=setTimeout(()=>REF.set({j:JSON.stringify(S),t:Date.now()}).catch(e=>{$('status').innerHTML='<div class="msg err">Não salvou na nuvem: '+esc(e.message)+'</div>'}),300)};
 
 // ---------- leitores grátis ----------
 const PROMPT='Bilhete de pedido de restaurante escrito à mão (português). Tem nome do cliente, apartamento (3 dígitos, só o 1º vai de 1 a 4, ex. 229, seguido de A ou B) e itens com preço (às vezes sem). Transcreva só o que está escrito. Responda APENAS JSON: {"nome":"","apto":"302B","itens":[{"nome":"","qtd":1,"preco":12.5}]} preco = valor da linha em reais ou null se não tiver.';
@@ -348,6 +367,27 @@ $('bk').onclick=()=>{const d={menu:S.menu,peds:S.peds};const a=document.createEl
 $('rs').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.menu)||!Array.isArray(d.peds))throw 0;S.menu=d.menu;S.peds=d.peds;save();desenhaMenu();desenhaAps();$('bkmsg').innerHTML='<div class="msg okc">Cópia restaurada.</div>'}catch{$('bkmsg').innerHTML='<div class="msg err">Arquivo inválido.</div>'}};
 
 desenhaAps();desenhaMenu();desenhaProvs();
+
+// ---------- login + sincronia ao vivo ----------
+$('lf').onsubmit=async e=>{e.preventDefault();$('lm').textContent='entrando…';
+ try{await auth.signInWithEmailAndPassword($('le').value.trim(),$('lp').value)}catch(er){$('lm').innerHTML='<span class="err">E-mail ou senha errados.</span>'}};
+$('sair').onclick=()=>{if(confirm('Sair deste aparelho?'))auth.signOut()};
+let parar=null;
+auth.onAuthStateChanged(u=>{
+ $('login').style.display=u?'none':'flex';if(parar){parar();parar=null}
+ if(!u){pronto=false;return}
+ parar=REF.onSnapshot(d=>{
+  if(d.metadata.hasPendingWrites)return;
+  const primeira=!pronto;
+  if(d.exists){const n=JSON.parse(d.data().j||'{}');S.menu=n.menu||[];S.peds=n.peds||[];
+   if(n.provs)S.provs=n.provs.map(p=>({...(PADRAO.find(x=>x.id===p.id)||{}),...p}));
+   try{localStorage.setItem(K,JSON.stringify(S))}catch{}}
+  pronto=true;
+  if(!d.exists)save(); // 1ª vez: sobe o que já tinha neste aparelho
+  desenhaAps();desenhaMenu();
+  const a=document.activeElement;if(primeira||!(a&&a.closest&&a.closest('#provs')))desenhaProvs();
+ },er=>{$('status').innerHTML='<div class="msg err">Sem acesso à nuvem: '+esc(er.message)+'</div>'});
+});
 }
 </script>
 </body>
