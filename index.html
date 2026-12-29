@@ -138,19 +138,26 @@ async function lerGemini(p,img){
   try{return await lerGemini1(p,img)}
   catch(e){if(!/HTTP 404/.test(e.message))throw e;p.modelo=await modeloGemini(p);save();desenhaProvs();return lerGemini1(p,img)}
 }
+// modo econômico: tenta desligar o raciocínio no formato novo, depois no antigo, depois sem nada
+const ECON=[{thinkingLevel:'minimal'},{thinkingLevel:'low'},{thinkingBudget:0},null];
 async function lerGemini1(p,img){
-  return comTempo(async signal=>{
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.modelo)}:generateContent`,{method:'POST',signal,headers:{'Content-Type':'application/json','x-goog-api-key':p.chave},
-      body:JSON.stringify({contents:[{parts:[{text:PROMPT},{inline_data:{mime_type:'image/jpeg',data:img}}]}],generationConfig:{temperature:0,maxOutputTokens:500,responseMimeType:'application/json',thinkingConfig:{thinkingBudget:0}}})});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const j=await r.json();return tirarJSON(j.candidates?.[0]?.content?.parts?.map(x=>x.text).join('')||'');
-  },30000);
+  let ultimo;
+  for(let k=p.econ|0;k<ECON.length;k++){
+    const gc={temperature:0,maxOutputTokens:1024,responseMimeType:'application/json'};if(ECON[k])gc.thinkingConfig=ECON[k];
+    const r=await comTempo(signal=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.modelo)}:generateContent`,{method:'POST',signal,headers:{'Content-Type':'application/json','x-goog-api-key':p.chave},
+      body:JSON.stringify({contents:[{parts:[{text:PROMPT},{inline_data:{mime_type:'image/jpeg',data:img}}]}],generationConfig:gc})}),30000);
+    if(r.ok){if((p.econ|0)!==k){p.econ=k;save()}const j=await r.json();return tirarJSON(j.candidates?.[0]?.content?.parts?.filter(x=>!x.thought).map(x=>x.text).join('')||'')}
+    let msg='';try{msg=(await r.json()).error?.message||''}catch{}
+    ultimo=new Error('HTTP '+r.status+(msg?' – '+msg.slice(0,160):''));
+    if(r.status!==400)throw ultimo;
+  }
+  throw ultimo;
 }
 async function lerOpenAI(p,img){
   return comTempo(async signal=>{
     const r=await fetch(p.url,{method:'POST',signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+p.chave},
       body:JSON.stringify({model:p.modelo,temperature:0,max_tokens:500,messages:[{role:'user',content:[{type:'text',text:PROMPT},{type:'image_url',image_url:{url:'data:image/jpeg;base64,'+img}}]}]})});
-    if(!r.ok)throw new Error('HTTP '+r.status);
+    if(!r.ok){let m='';try{m=JSON.stringify((await r.json()).error?.message||'')}catch{}throw new Error('HTTP '+r.status+(m?' – '+m.slice(0,160):''))}
     const j=await r.json();return tirarJSON(j.choices?.[0]?.message?.content||'');
   },30000);
 }
