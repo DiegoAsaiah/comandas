@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffd84a">
+<title>Comandas</title>
+<style>
+:root{--bg:#fff;--ink:#101418;--mut:#5b6672;--line:#e3e7eb;--card:#f5f7f9;--y:#ffd84a;--red:#d6453d;--ok:#1d8a4a}
+@media(prefers-color-scheme:dark){:root{--bg:#101418;--ink:#eef1f4;--mut:#9aa6b2;--line:#26303a;--card:#171e25}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+header{background:var(--y);color:#101418;padding:16px 16px 0}
+.w{max-width:1000px;margin:0 auto}
+h1{font-size:28px;line-height:1.05;margin:0 0 12px;font-weight:800}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:transparent;border:0;border-radius:10px 10px 0 0;padding:12px 14px;font-weight:700;font-size:16px;color:#101418;cursor:pointer;min-height:44px;flex:none}
+nav button.on{background:var(--bg);color:var(--ink)}
+main{padding:18px 16px 60px}
+section{display:none}section.on{display:block}
+button{font:inherit;font-weight:700;border-radius:10px;border:0;padding:12px 18px;min-height:44px;cursor:pointer;background:var(--ink);color:var(--bg)}
+button.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.del{background:transparent;color:var(--red);padding:8px 10px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.foto{display:block;border:3px dashed var(--line);border-radius:14px;padding:30px 12px;text-align:center;cursor:pointer;background:var(--card)}
+.foto b{font-size:20px;display:block}.foto input{display:none}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:8px;margin:6px 0}
+.lbl{font-size:13px;color:var(--mut);font-weight:700;margin:12px 0 4px}
+.box{border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.msg{padding:10px 14px;border-radius:10px;background:var(--card);margin:10px 0}
+.err{color:var(--red)}.warn{color:#b26a00}.okc{color:var(--ok)}
+.aps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ap{text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:14px}
+.ap .n{font-size:26px;font-weight:800;display:block}
+.ap .t{color:var(--mut);font-weight:500;font-size:14px;display:block}
+.ap .v{display:block;font-size:18px;margin-top:4px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.r,th.r{text-align:right;white-space:nowrap}
+.tot{background:var(--y);color:#101418;border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;font-size:22px;font-weight:800;margin:14px 0}
+img.prev{max-width:100%;max-height:240px;border-radius:10px;display:block;margin:0 0 10px}
+.small{font-size:13px;color:var(--mut)}
+.prov{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.prov label{font-weight:700}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>Comandas por apartamento</h1>
+<nav><button id="t-foto" class="on">Nova foto</button><button id="t-aps">Contas</button><button id="t-menu">Cardápio</button><button id="t-cfg">Leitores</button></nav>
+</div></header>
+<main class="w">
+
+<section id="s-foto" class="on">
+<div class="g2">
+<label class="foto"><input id="cam" type="file" accept="image/*" capture="environment"><b>Tirar foto</b><span class="small">abre a câmera</span></label>
+<label class="foto"><input id="arq" type="file" accept="image/*" multiple><b>Enviar arquivo</b><span class="small">fotos do celular</span></label>
+</div>
+<div id="status"></div>
+<div id="rev"></div>
+</section>
+
+<section id="s-aps">
+<input id="busca" placeholder="Buscar apartamento ou nome">
+<div id="aps" class="aps" style="margin-top:14px"></div>
+<div id="det"></div>
+</section>
+
+<section id="s-menu">
+<div class="box">
+<div class="lbl">Adicionar prato</div>
+<div class="it"><input id="mn" placeholder="Nome do prato"><input id="mp" placeholder="Preço" inputmode="decimal"><button id="madd" aria-label="Adicionar">+</button></div>
+</div>
+<div id="menu"></div>
+<p class="small">Quando o bilhete vier sem preço, o sistema procura o prato aqui.</p>
+</section>
+
+<section id="s-cfg">
+<p>O sistema tenta os leitores <b>na ordem</b>. Se um falhar ou acabar o limite grátis, passa para o próximo. Sem chave, o leitor é pulado. O último, <b>Tesseract</b>, roda no próprio celular e nunca acaba, mas lê pior letra à mão.</p>
+<div id="provs"></div>
+<div class="box">
+<b>Cópia de segurança</b>
+<p class="small">Os dados ficam só neste celular. Baixe uma cópia de vez em quando.</p>
+<div class="row"><button class="sec" id="bk">Baixar cópia</button><label class="sec" style="display:inline-block;padding:12px 18px;border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer">Restaurar cópia<input id="rs" type="file" accept=".json" style="display:none"></label></div>
+<div id="bkmsg"></div>
+</div>
+</section>
+
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>(n==null||isNaN(n))?'—':Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=s=>{if(s==null||s==='')return null;if(typeof s==='number')return s;const n=parseFloat(String(s).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isNaN(n)?null:n};
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const apKey=s=>{const m=String(s||'').toUpperCase().replace(/[\s\-]/g,'').match(/(\d{2,4})([AB])?/);return m?m[1]+(m[2]||''):''};
+
+// ---------- armazenamento local (leve: só texto, sem fotos) ----------
+const K='comandas_v1';
+let S={menu:[],peds:[],provs:null};
+try{Object.assign(S,JSON.parse(localStorage.getItem(K))||{})}catch{}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){$('status').innerHTML='<div class="msg err">Memória cheia. Feche contas pagas.</div>'}};
+
+// ---------- leitores grátis ----------
+const PROMPT='Bilhete de pedido de restaurante escrito à mão (português). Tem nome do cliente, apartamento (3 dígitos, só o 1º vai de 1 a 4, ex. 229, seguido de A ou B) e itens com preço (às vezes sem). Transcreva só o que está escrito. Responda APENAS JSON: {"nome":"","apto":"302B","itens":[{"nome":"","qtd":1,"preco":12.5}]} preco = valor da linha em reais ou null se não tiver.';
+const PADRAO=[
+ {id:'gemini',nome:'Google Gemini',modelo:'gemini-2.5-flash-lite',chave:'',on:true,site:'https://aistudio.google.com/apikey'},
+ {id:'groq',nome:'Groq',modelo:'meta-llama/llama-4-scout-17b-16e-instruct',chave:'',on:true,site:'https://console.groq.com/keys',url:'https://api.groq.com/openai/v1/chat/completions'},
+ {id:'openrouter',nome:'OpenRouter (modelos :free)',modelo:'google/gemma-3-27b-it:free',chave:'',on:true,site:'https://openrouter.ai/keys',url:'https://openrouter.ai/api/v1/chat/completions'},
+ {id:'mistral',nome:'Mistral',modelo:'pixtral-12b-2409',chave:'',on:true,site:'https://console.mistral.ai/api-keys',url:'https://api.mistral.ai/v1/chat/completions'},
+ {id:'github',nome:'GitHub Models',modelo:'openai/gpt-4.1-mini',chave:'',on:true,site:'https://github.com/settings/personal-access-tokens',url:'https://models.github.ai/inference/chat/completions'}
+];
+if(!S.provs)S.provs=PADRAO.map(p=>({...p}));
+// garante campos novos
+S.provs=S.provs.map(p=>({...(PADRAO.find(x=>x.id===p.id)||{}),...p}));
+
+async function b64(blob){return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(blob)})}
+function tirarJSON(t){const m=String(t).match(/\{[\s\S]*\}/);if(!m)throw new Error('resposta sem JSON');return JSON.parse(m[0])}
+async function comTempo(p,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{return await p(c.signal)}finally{clearTimeout(t)}}
+
+async function lerGemini(p,img){
+  return comTempo(async signal=>{
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.modelo)}:generateContent`,{method:'POST',signal,headers:{'Content-Type':'application/json','x-goog-api-key':p.chave},
+      body:JSON.stringify({contents:[{parts:[{text:PROMPT},{inline_data:{mime_type:'image/jpeg',data:img}}]}],generationConfig:{temperature:0,maxOutputTokens:500,responseMimeType:'application/json',thinkingConfig:{thinkingBudget:0}}})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();return tirarJSON(j.candidates?.[0]?.content?.parts?.map(x=>x.text).join('')||'');
+  },30000);
+}
+async function lerOpenAI(p,img){
+  return comTempo(async signal=>{
+    const r=await fetch(p.url,{method:'POST',signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+p.chave},
+      body:JSON.stringify({model:p.modelo,temperature:0,max_tokens:500,messages:[{role:'user',content:[{type:'text',text:PROMPT},{type:'image_url',image_url:{url:'data:image/jpeg;base64,'+img}}]}]})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();return tirarJSON(j.choices?.[0]?.message?.content||'');
+  },30000);
+}
+async function lerTesseract(blob){
+  if(!window.Tesseract)throw new Error('Tesseract não carregou (sem internet na 1ª vez?)');
+  const {data}=await Tesseract.recognize(blob,'por');
+  const linhas=data.text.split('\n').map(l=>l.trim()).filter(Boolean);
+  let apto='',nome='',itens=[];
+  for(const l of linhas){
+    const a=l.toUpperCase().match(/\b([1-4]\d{2})\s*-?\s*([AB])\b/);
+    if(a&&!apto){apto=a[1]+a[2];const resto=l.replace(/ap(to|t)?\.?/i,'').replace(a[0],'').replace(/[^A-Za-zÀ-ú ]/g,'').trim();if(resto&&!nome)nome=resto;continue}
+    const pr=l.match(/(\d+[.,]\d{2})\s*$/);
+    const nm=l.replace(/(\d+[.,]\d{2})\s*$/,'').replace(/[.…_\-]{2,}/g,'').replace(/^(\d+)[.,:]\s/,'$1 ').replace(/\s+\S{0,4}[.…]+\S*$/,'').trim();
+    if(!nome&&!pr&&!/\d/.test(l)&&!itens.length){nome=nm;continue}
+    if(nm.length>1)itens.push({nome:nm,qtd:1,preco:pr?num(pr[1]):null});
+  }
+  return {nome,apto,itens};
+}
+async function lerBilhete(blob,aviso){
+  const img=await b64(blob);const erros=[];
+  for(const p of S.provs){
+    if(!p.on||!p.chave)continue;
+    aviso(`Lendo com ${p.nome}…`);
+    try{const r=p.id==='gemini'?await lerGemini(p,img):await lerOpenAI(p,img);return{...r,por:p.nome}}
+    catch(e){erros.push(p.nome+': '+(e.name==='AbortError'?'demorou demais':e.message))}
+  }
+  aviso('Lendo com Tesseract (no celular)…');
+  try{return{...(await lerTesseract(blob)),por:'Tesseract',erros}}catch(e){erros.push('Tesseract: '+e.message);throw new Error(erros.join(' | '))}
+}
+
+// ---------- utilidades ----------
+const tabs=['foto','aps','menu','cfg'];
+tabs.forEach(t=>$('t-'+t).onclick=()=>tabs.forEach(x=>{$('t-'+x).classList.toggle('on',x===t);$('s-'+x).classList.toggle('on',x===t)}));
+const qtdDe=nome=>{const m=String(nome).match(/^\s*(\d+)\s*x?\s+/i);return m?+m[1]||1:1};
+const semQtd=nome=>String(nome).replace(/^\s*\d+\s*x?\s+/i,'').trim();
+function achar(nome){
+  const n=norm(semQtd(nome));if(!n)return null;let best=null,score=0;
+  for(const m of S.menu){const k=norm(m.nome);if(!k)continue;if(k===n)return m;
+    if((n.includes(k)||k.includes(n))&&score<0.9){best=m;score=0.9;continue}
+    const a=n.split(' '),b=k.split(' ');const c=a.filter(w=>w.length>2&&b.includes(w)).length/Math.max(b.length,1);
+    if(c>score&&c>=0.6){best=m;score=c}}
+  return best;
+}
+function precoMenu(nome){const m=achar(nome);return m?m.preco*qtdDe(nome):null}
+const valor=i=>i.preco!=null?i.preco:precoMenu(i.nome);
+async function encolher(file){
+  const img=await createImageBitmap(file);const s=Math.min(1,1024/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.2)';g.drawImage(img,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',0.7));
+}
+
+// ---------- foto ----------
+let fila=[],rascunho=null;
+$('arq').onchange=e=>{fila=[...e.target.files];e.target.value='';proxima()};
+$('cam').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)ler(f)};
+function proxima(){const f=fila.shift();if(f)ler(f)}
+async function ler(f){
+  const st=$('status');$('rev').innerHTML='';
+  const aviso=t=>st.innerHTML=`<div class="msg">${esc(t)}${fila.length?` (faltam ${fila.length})`:''}</div>`;
+  try{
+    const blob=await encolher(f);
+    const r=await lerBilhete(blob,aviso);
+    rascunho={nome:r.nome||'',apto:apKey(r.apto),por:r.por,
+      itens:(r.itens||[]).map(i=>{const q=num(i.qtd)||1;const nm=(q>1?q+'x ':'')+(i.nome||'');const pr=num(i.preco);const p=pr==null?precoMenu(nm):pr;return{nome:nm,preco:p,doMenu:pr==null&&p!=null}}),
+      url:URL.createObjectURL(blob)};
+    st.innerHTML=r.erros?.length?`<div class="msg warn small">IAs falharam: ${esc(r.erros.join(' | '))}</div>`:'';
+    desenhaRev();
+  }catch(err){st.innerHTML='<div class="msg err">Não consegui ler: '+esc(err.message)+'</div>';proxima()}
+}
+function desenhaRev(){
+  const r=rascunho;if(!r){$('rev').innerHTML='';return}
+  $('rev').innerHTML=`<div class="box">
+  <img class="prev" src="${r.url}" alt="Foto do bilhete">
+  <b>Confira e corrija antes de salvar</b> <span class="small">· lido por ${esc(r.por)}</span>
+  <div class="it" style="grid-template-columns:110px minmax(0,1fr)"><div><div class="lbl">Apto</div><input id="r-ap" value="${esc(r.apto)}" autocapitalize="characters"></div><div><div class="lbl">Nome</div><input id="r-nm" value="${esc(r.nome)}"></div></div>
+  <div class="lbl">Itens (prato · preço)</div>
+  ${r.itens.map((i,k)=>`<div class="it"><input data-k="${k}" data-f="nome" value="${esc(i.nome)}"><input data-k="${k}" data-f="preco" inputmode="decimal" placeholder="sem preço" value="${i.preco==null?'':esc(String(i.preco).replace('.',','))}"><button class="del" data-x="${k}" aria-label="Tirar item">✕</button></div>${i.doMenu?'<div class="small">preço do cardápio</div>':''}`).join('')}
+  <div class="row" style="margin-top:10px"><button class="sec" id="r-add">+ item</button><button id="r-ok">Salvar no apartamento</button><button class="sec" id="r-no">Descartar</button></div></div>`;
+  $('rev').querySelectorAll('input[data-k]').forEach(e=>e.oninput=()=>{const i=r.itens[e.dataset.k];if(e.dataset.f==='nome')i.nome=e.value;else{i.preco=num(e.value);i.doMenu=false}});
+  $('rev').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{r.itens.splice(b.dataset.x,1);desenhaRev()});
+  $('r-ap').oninput=e=>r.apto=e.target.value;$('r-nm').oninput=e=>r.nome=e.target.value;
+  $('r-add').onclick=()=>{r.itens.push({nome:'',preco:null});desenhaRev()};
+  $('r-no').onclick=()=>{URL.revokeObjectURL(r.url);rascunho=null;desenhaRev();proxima()};
+  $('r-ok').onclick=()=>{
+    const apto=apKey(r.apto);if(!apto){$('status').innerHTML='<div class="msg err">Coloque o apartamento (ex.: 302B).</div>';return}
+    const itens=r.itens.filter(i=>i.nome.trim()).map(i=>({nome:i.nome.trim(),preco:i.preco}));
+    S.peds.push({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),apto,nome:r.nome.trim(),itens,criado:Date.now()});save();
+    URL.revokeObjectURL(r.url);rascunho=null;desenhaRev();desenhaAps();
+    $('status').innerHTML=`<div class="msg okc">Salvo no apartamento <b>${esc(apto)}</b>.</div>`;
+    if(!sugerirCardapio(itens))proxima();
+  };
+}
+// compara o bilhete com o cardápio: só pergunta se faltar prato ou o preço for diferente
+function sugerirCardapio(itens){
+  const sug=[],vistos=new Set();
+  for(const i of itens){
+    if(i.preco==null)continue;const nome=semQtd(i.nome),un=Math.round(i.preco/qtdDe(i.nome)*100)/100,k=norm(nome);
+    if(!k||vistos.has(k))continue;vistos.add(k);
+    const m=achar(nome);
+    if(!m)sug.push({tipo:'novo',nome,preco:un});
+    else if(Math.abs(m.preco-un)>0.009)sug.push({tipo:'preco',id:m.id,nome:m.nome,de:m.preco,preco:un});
+  }
+  if(!sug.length)return false;
+  $('rev').innerHTML=`<div class="box"><b>Cardápio</b>
+  ${sug.map((s,k)=>`<label class="row" style="margin:10px 0;flex-wrap:nowrap"><input type="checkbox" data-s="${k}" checked style="width:24px;min-height:24px;flex:none"><span>${s.tipo==='novo'?`<b>${esc(s.nome)}</b> não está no cardápio. Adicionar por <b>${brl(s.preco)}</b>?`:`<b>${esc(s.nome)}</b> está ${brl(s.de)} no cardápio, mas veio <b>${brl(s.preco)}</b> no bilhete. Trocar o preço?`}</span></label>`).join('')}
+  <div class="row"><button id="s-ok">Sim, aplicar marcados</button><button class="sec" id="s-no">Não mexer</button></div></div>`;
+  const fim=()=>{$('rev').innerHTML='';proxima()};
+  $('s-no').onclick=fim;
+  $('s-ok').onclick=()=>{
+    $('rev').querySelectorAll('[data-s]').forEach(c=>{if(!c.checked)return;const s=sug[c.dataset.s];
+      if(s.tipo==='novo')S.menu.push({id:'m'+Date.now().toString(36)+c.dataset.s,nome:s.nome,preco:s.preco});
+      else{const m=S.menu.find(x=>x.id===s.id);if(m)m.preco=s.preco}});
+    save();desenhaMenu();desenhaAps();$('status').innerHTML+='<div class="msg okc">Cardápio atualizado.</div>';fim();
+  };
+  return true;
+}
+
+// ---------- contas ----------
+let aberto=null;
+function grupos(){const g={};for(const p of S.peds){(g[p.apto]??={apto:p.apto,nomes:new Set(),peds:[]});if(p.nome)g[p.apto].nomes.add(p.nome);g[p.apto].peds.push(p)}
+  return Object.values(g).sort((a,b)=>a.apto.localeCompare(b.apto,undefined,{numeric:true}))}
+function desenhaAps(){
+  const q=norm($('busca').value);
+  const gs=grupos().filter(g=>!q||norm(g.apto+' '+[...g.nomes].join(' ')).includes(q));
+  $('aps').innerHTML=gs.length?gs.map(g=>{const its=g.peds.flatMap(p=>p.itens);const tot=its.reduce((s,i)=>s+(valor(i)||0),0);const falta=its.some(i=>valor(i)==null);
+    return `<button class="ap" data-a="${esc(g.apto)}"><span class="n">${esc(g.apto)}</span><span class="t">${esc([...g.nomes].join(', ')||'sem nome')}</span><span class="v">${brl(tot)}${falta?' <span class="warn">⚠</span>':''}</span><span class="t">${g.peds.length} bilhete(s)</span></button>`}).join(''):'<p class="small">Nenhuma conta aberta.</p>';
+  $('aps').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{aberto=b.dataset.a;desenhaDet();$('det').scrollIntoView({behavior:'smooth'})});
+  desenhaDet();
+}
+function desenhaDet(){
+  const g=grupos().find(x=>x.apto===aberto);if(!g){$('det').innerHTML='';return}
+  const linhas=g.peds.sort((a,b)=>a.criado-b.criado).flatMap(p=>p.itens.map((i,k)=>({...i,d:new Date(p.criado),pid:p.id,k})));
+  const tot=linhas.reduce((s,i)=>s+(valor(i)||0),0);const falta=linhas.filter(i=>valor(i)==null).length;
+  $('det').innerHTML=`<div class="box"><h2 style="margin:0">Apartamento ${esc(g.apto)}</h2><div class="small">${esc([...g.nomes].join(', '))}</div>
+  <table><thead><tr><th>Pedido</th><th class="r">Valor</th></tr></thead><tbody>
+  ${linhas.map(i=>`<tr><td><input data-ep="${esc(i.pid)}" data-k="${i.k}" data-f="nome" value="${esc(i.nome)}"><div class="small">${i.d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}${i.preco==null&&valor(i)!=null?' · preço do cardápio: '+brl(valor(i)):''}</div></td><td class="r" style="width:120px"><input data-ep="${esc(i.pid)}" data-k="${i.k}" data-f="preco" inputmode="decimal" placeholder="sem preço" value="${i.preco==null?'':esc(String(i.preco).replace('.',','))}"></td></tr>`).join('')}
+  </tbody></table>
+  ${falta?`<div class="msg warn">${falta} item(ns) sem preço. Cadastre no Cardápio ou digite o valor.</div>`:''}
+  <div class="tot"><span>Total</span><span>${brl(tot)}</span></div>
+  <div class="lbl">Bilhetes</div>
+  ${g.peds.map(p=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line)"><span>${new Date(p.criado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${p.itens.length} item(ns)</span><button class="del" data-p="${esc(p.id)}">Apagar</button></div>`).join('')}
+  <div class="row" style="margin-top:14px"><button class="sec" id="copiar">Copiar conta</button><button id="fechar">Conta paga (fechar)</button></div><div id="conf"></div></div>`;
+  $('det').querySelectorAll('input[data-ep]').forEach(e=>e.onchange=()=>{const p=S.peds.find(x=>x.id===e.dataset.ep);if(!p)return;const it=p.itens[e.dataset.k];if(e.dataset.f==='nome')it.nome=e.value.trim();else it.preco=num(e.value);save();desenhaAps()});
+  $('det').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>pergunta('Apagar este bilhete?',()=>{S.peds=S.peds.filter(x=>x.id!==b.dataset.p)}));
+  $('fechar').onclick=()=>pergunta(`Fechar a conta do ${g.apto}? Os bilhetes somem.`,()=>{S.peds=S.peds.filter(x=>x.apto!==g.apto);aberto=null});
+  $('copiar').onclick=async()=>{const t=`Apto ${g.apto}\n`+linhas.map(i=>`${i.nome}: ${brl(valor(i))}`).join('\n')+`\nTotal: ${brl(tot)}`;try{await navigator.clipboard.writeText(t);$('copiar').textContent='Copiado!'}catch{$('copiar').textContent='Não deu para copiar'}};
+}
+function pergunta(txt,fn){
+  $('conf').innerHTML=`<div class="msg"><b>${esc(txt)}</b><div class="row" style="margin-top:8px"><button id="c-s">Sim</button><button class="sec" id="c-n">Não</button></div></div>`;
+  $('c-n').onclick=()=>$('conf').innerHTML='';
+  $('c-s').onclick=()=>{fn();save();desenhaAps()};
+}
+$('busca').oninput=desenhaAps;
+
+// ---------- cardápio ----------
+function desenhaMenu(){
+  $('menu').innerHTML=S.menu.length?`<table><thead><tr><th>Prato</th><th class="r">Preço</th><th></th></tr></thead><tbody>${[...S.menu].sort((a,b)=>a.nome.localeCompare(b.nome)).map(m=>`<tr><td>${esc(m.nome)}</td><td class="r">${brl(m.preco)}</td><td class="r"><button class="del" data-m="${esc(m.id)}" aria-label="Apagar prato">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="small">Nenhum prato ainda.</p>';
+  $('menu').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.menu=S.menu.filter(x=>x.id!==b.dataset.m);save();desenhaMenu();desenhaAps()});
+}
+$('madd').onclick=()=>{const nome=$('mn').value.trim(),preco=num($('mp').value);if(!nome||preco==null)return;
+  S.menu.push({id:'m'+Date.now().toString(36),nome,preco});save();$('mn').value='';$('mp').value='';$('mn').focus();desenhaMenu();desenhaAps()};
+$('mp').onkeydown=e=>{if(e.key==='Enter')$('madd').click()};
+
+// ---------- leitores ----------
+function desenhaProvs(){
+  $('provs').innerHTML=S.provs.map((p,i)=>`<div class="box"><div class="prov"><label><input type="checkbox" data-on="${i}" ${p.on?'checked':''} style="width:auto;min-height:0"> ${i+1}. ${esc(p.nome)}</label>
+   <div class="row"><button class="sec" data-up="${i}" aria-label="Subir">↑</button><button class="sec" data-dn="${i}" aria-label="Descer">↓</button></div></div>
+   <div class="lbl">Chave grátis · <a href="${p.site}" target="_blank" rel="noopener">pegar aqui</a></div><input type="password" data-ch="${i}" value="${esc(p.chave)}" placeholder="cole a chave" autocomplete="off">
+   <div class="lbl">Modelo</div><input data-mo="${i}" value="${esc(p.modelo)}">
+   <div class="row" style="margin-top:8px"><button class="sec" data-te="${i}">Testar</button><span id="te${i}" class="small"></span></div></div>`).join('')+
+   `<div class="box"><b>${S.provs.length+1}. Tesseract</b> <span class="small">· sempre ligado, sem chave, último recurso</span></div>`;
+  const q=s=>$('provs').querySelectorAll(s);
+  q('[data-on]').forEach(e=>e.onchange=()=>{S.provs[e.dataset.on].on=e.checked;save()});
+  q('[data-ch]').forEach(e=>e.onchange=()=>{S.provs[e.dataset.ch].chave=e.value.trim();save()});
+  q('[data-mo]').forEach(e=>e.onchange=()=>{S.provs[e.dataset.mo].modelo=e.value.trim();save()});
+  q('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(i>0){[S.provs[i-1],S.provs[i]]=[S.provs[i],S.provs[i-1]];save();desenhaProvs()}});
+  q('[data-dn]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dn;if(i<S.provs.length-1){[S.provs[i+1],S.provs[i]]=[S.provs[i],S.provs[i+1]];save();desenhaProvs()}});
+  q('[data-te]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.te,p=S.provs[i],o=$('te'+i);if(!p.chave){o.textContent='sem chave';return}o.textContent='testando…';
+    try{const c=document.createElement('canvas');c.width=400;c.height=200;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,400,200);g.fillStyle='#000';g.font='28px sans-serif';g.fillText('Ana  apto 101A',20,50);g.fillText('Suco 7,00',20,120);
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.8));const img=await b64(blob);
+      const r=p.id==='gemini'?await lerGemini(p,img):await lerOpenAI(p,img);o.innerHTML='<span class="okc">funcionando ✓</span> leu: '+esc((r.apto||'')+' '+(r.itens?.[0]?.nome||''))}
+    catch(e){o.innerHTML='<span class="err">falhou: '+esc(e.message)+'</span>'}});
+}
+
+// ---------- backup ----------
+$('bk').onclick=()=>{const d={menu:S.menu,peds:S.peds};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.download='comandas-'+new Date().toLocaleDateString('pt-BR').replace(/\//g,'-')+'.json';a.click()};
+$('rs').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.menu)||!Array.isArray(d.peds))throw 0;S.menu=d.menu;S.peds=d.peds;save();desenhaMenu();desenhaAps();$('bkmsg').innerHTML='<div class="msg okc">Cópia restaurada.</div>'}catch{$('bkmsg').innerHTML='<div class="msg err">Arquivo inválido.</div>'}};
+
+desenhaAps();desenhaMenu();desenhaProvs();
+}
+</script>
+</body>
+</html>
